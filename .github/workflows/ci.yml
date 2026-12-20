@@ -77,6 +77,40 @@ jobs:
       - name: Run tests
         run: uv run pytest --tb=short
 
+  benchmark:
+    name: PyCG benchmark
+    runs-on: ubuntu-latest
+    # Informational: the score goes to the run's summary and never fails the build.
+    # Only a crash on a case fails this job.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11 3.14
+
+      - name: Install dependencies
+        run: uv sync --all-packages --all-groups --locked
+
+      - name: Check out PyCG's benchmark at a fixed commit
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/vitsalis/PyCG.git .bench/PyCG
+          git -C .bench/PyCG checkout "$PYCG_COMMIT"
+        env:
+          PYCG_COMMIT: a159b6d8ee83542bef260c18472f47ff386268e4
+
+      - name: Run compass on every case
+        run: uv run python scripts/bench_pycg.py adapt .bench/PyCG .bench/pycg-out
+
+      - name: Score with PyCG's own scorer
+        run: |
+          uv run --no-project --python 3.14 python scripts/bench_pycg.py score \
+            .bench/PyCG .bench/pycg-out | tee -a "$GITHUB_STEP_SUMMARY"
+
   web:
     name: Web Build
     runs-on: ubuntu-latest

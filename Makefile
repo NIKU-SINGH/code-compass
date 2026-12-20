@@ -1,4 +1,4 @@
-.PHONY: install install-web dev build web-static clean openapi gen-api
+.PHONY: install install-web dev build web-static clean openapi gen-api bench-pycg
 
 install:
 	uv sync --all-packages --all-groups
@@ -30,3 +30,10 @@ openapi:
 gen-api: openapi
 	cd apps/web && pnpm gen:api
 	uv run python packages/server/scripts/dump_web_limits.py apps/web/src/lib/limits.ts
+
+# Score the resolver on PyCG's micro-benchmark with PyCG's own scorer (see the script's
+# docstring). PYCG is a PyCG checkout; CI pins the commit.
+PYCG ?= .bench/PyCG
+bench-pycg:
+	uv run python scripts/bench_pycg.py adapt $(PYCG) .bench/pycg-out
+	uv run --no-project --python 3.14 python scripts/bench_pycg.py score $(PYCG) .bench/pycg-out

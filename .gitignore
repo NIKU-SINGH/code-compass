@@ -47,3 +47,6 @@ Thumbs.db
 
 # Static export of the web app (make web-static)
 apps/web/out/
+
+# Benchmark checkouts and outputs (make bench-pycg)
+.bench/
