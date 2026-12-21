@@ -168,7 +168,8 @@ def test_symbol_target_walks_reverse_calls_transitively(
     assert tick.distance == 2 and tick.via is not None
     assert tick.via.kind is ViaKind.CALLS and tick.via.symbol.id == "app/jobs.py::nightly"
     assert tick.min_confidence == 1.0
-    assert res.total == 4 and res.affected_file_count == 4
+    assert (2, "app/jobs.py", "app/jobs.py::run") in _items(res)  # jobs.run -> nightly, same file
+    assert res.total == 5 and res.affected_file_count == 4
 
 
 def test_depth_limits_the_walk(fixture_db: GraphDB, fixture_index: IndexLocation) -> None:
@@ -185,7 +186,9 @@ def test_symbol_edges_carry_call_metadata(
     edge = by_pair[("app/scheduler.py::tick", "app/jobs.py::nightly")]
     assert edge.type is EdgeType.CALLS and edge.call_type is CallType.DIRECT_IMPORT
     assert edge.confidence == 1.0
-    assert len(res.edges) == 4
+    same_file = by_pair[("app/jobs.py::run", "app/jobs.py::nightly")]
+    assert same_file.call_type is CallType.SAME_FILE and same_file.confidence == 1.0
+    assert len(res.edges) == 5
 
 
 def test_mro_edge_confidence_propagates(fixture_db: GraphDB, fixture_index: IndexLocation) -> None:
@@ -206,22 +209,46 @@ def test_min_confidence_excludes_weaker_edges(
     assert res.groups == () and res.total == 0 and res.edges == ()
 
 
-def test_unresolved_same_file_call_yields_caveat_not_certainty(
+def test_same_file_call_is_a_certain_caller(
     fixture_db: GraphDB, fixture_index: IndexLocation
 ) -> None:
-    # decode_token's same-file call parse() has no edge: exactly one hidden caller.
-    res = _run(fixture_db, fixture_index, "app/auth.py::parse")
-    assert res.groups == () and res.total == 0
+    # decode_token calls parse() in the same file: a resolved caller, so no caveat.
+    res = _run(fixture_db, fixture_index, "app/auth.py::parse", depth=1)
+    assert _items(res) == [(1, "app/auth.py", "app/auth.py::decode_token")]
+    assert [c for c in res.caveats if c.code is CaveatCode.UNRESOLVED_CALLS] == []
+
+
+@pytest.fixture(scope="module")
+def unresolved_index(tmp_path_factory: pytest.TempPathFactory) -> IndexLocation:
+    """A repo where ``run`` calls ``nightly`` on a parameter, which compass can't resolve."""
+    repo = tmp_path_factory.mktemp("unresolved_repo")
+    (repo / "a.py").write_text(
+        "import json\n\n"
+        "def decode(raw):\n    return json.dumps(raw)\n\n"
+        "def nightly():\n    return decode(1)\n\n"
+        "def run(jobs):\n    return jobs.nightly()\n"
+    )
+    (repo / "b.py").write_text("from a import nightly\n\ndef tick():\n    return nightly()\n")
+    return _ingest(repo)
+
+
+def test_unresolved_call_yields_caveat_not_certainty(unresolved_index: IndexLocation) -> None:
+    # run's jobs.nightly() has no edge: tick is certain, run is exactly one hidden caller.
+    with GraphDB(unresolved_index.db_path, read_only=True) as db:
+        res = _run(db, unresolved_index, "a.py::nightly", depth=1)
+    assert _items(res) == [(1, "b.py", "b.py::tick")]
     (caveat,) = [c for c in res.caveats if c.code is CaveatCode.UNRESOLVED_CALLS]
     assert caveat.count == 1 and caveat.message.startswith("1 function ")
 
 
 def test_symbol_caveat_counts_unresolved_calls_to_reached_names(
-    fixture_db: GraphDB, fixture_index: IndexLocation
+    unresolved_index: IndexLocation,
 ) -> None:
-    # Every call to decode_token resolves; nightly is reached, and jobs.run's
-    # same-file nightly() has no edge, so exactly jobs.run is flagged.
-    res = _run(fixture_db, fixture_index, "app/auth.py::decode_token", depth=1)
+    # Every call to decode resolves; nightly is reached, and run's jobs.nightly()
+    # has no edge, so exactly run is flagged.
+    with GraphDB(unresolved_index.db_path, read_only=True) as db:
+        res = _run(db, unresolved_index, "a.py::decode", depth=1)
+    assert _items(res) == [(1, "a.py", "a.py::nightly")]
     (caveat,) = [c for c in res.caveats if c.code is CaveatCode.UNRESOLVED_CALLS]
     assert caveat.count == 1
 
@@ -234,14 +261,16 @@ def test_symbol_without_unresolved_callers_has_no_caveat(
     assert res.caveats == ()
 
 
-def test_caveat_counts_callers_without_edge_to_target(
+def test_same_file_caller_and_importer_are_both_listed(
     fixture_db: GraphDB, fixture_index: IndexLocation
 ) -> None:
-    # jobs.run calls nightly() in the same file without an edge: exactly one function.
+    # jobs.run calls nightly() in the same file; scheduler.tick imports it.
     res = _run(fixture_db, fixture_index, "app/jobs.py::nightly", depth=1)
-    assert _items(res) == [(1, "app/scheduler.py", "app/scheduler.py::tick")]
-    (caveat,) = [c for c in res.caveats if c.code is CaveatCode.UNRESOLVED_CALLS]
-    assert caveat.count == 1
+    assert _items(res) == [
+        (1, "app/jobs.py", "app/jobs.py::run"),
+        (1, "app/scheduler.py", "app/scheduler.py::tick"),
+    ]
+    assert [c for c in res.caveats if c.code is CaveatCode.UNRESOLVED_CALLS] == []
 
 
 def test_class_target_includes_subclasses_and_method_callers(
@@ -307,13 +336,30 @@ def test_external_target_lists_extern_callers(
     assert (edge.source_id, edge.target_id) == ("app/auth.py::parse", "ext::json.dumps")
 
 
-def test_external_target_deeper_walk_stops_at_unresolved_call(
+def test_external_target_walks_through_same_file_calls(
     fixture_db: GraphDB, fixture_index: IndexLocation
 ) -> None:
-    # decode_token -> parse is a same-file call with no edge, so depth 3 adds nothing,
-    # and the caveat reports decode_token's unresolved call to parse.
+    # json.dumps <- parse <- decode_token (same file) <- its three importers.
     res = _run(fixture_db, fixture_index, "ext::json.dumps", depth=3)
-    assert _items(res) == [(1, "app/auth.py", "app/auth.py::parse")]
+    assert _items(res)[:2] == [
+        (1, "app/auth.py", "app/auth.py::parse"),
+        (2, "app/auth.py", "app/auth.py::decode_token"),
+    ]
+    assert res.total == 5
+
+
+def test_external_target_deeper_walk_stops_at_unresolved_call(
+    unresolved_index: IndexLocation,
+) -> None:
+    # json.dumps <- decode <- nightly <- tick; run's jobs.nightly() has no edge, so the
+    # walk does not reach run, and the caveat reports it.
+    with GraphDB(unresolved_index.db_path, read_only=True) as db:
+        res = _run(db, unresolved_index, "ext::json.dumps", depth=3)
+    assert _items(res) == [
+        (1, "a.py", "a.py::decode"),
+        (2, "a.py", "a.py::nightly"),
+        (3, "b.py", "b.py::tick"),
+    ]
     (caveat,) = [c for c in res.caveats if c.code is CaveatCode.UNRESOLVED_CALLS]
     assert caveat.count == 1
 

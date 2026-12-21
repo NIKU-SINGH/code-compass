@@ -170,7 +170,7 @@ def test_search(client: TestClient) -> None:
 def test_overview(client: TestClient) -> None:
     body = client.get("/api/overview").json()
     assert body["operation"] == "OVERVIEW"
-    assert body["riskiest_to_change"][0]["symbol"]["name"] == "decode_token"
+    assert body["riskiest_to_change"][0]["symbol"]["name"] == "parse"
     assert body["most_imported_files"][0]["count"] == 4
     assert isinstance(body["counts"]["edges_by_type"], dict)
 

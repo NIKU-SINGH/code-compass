@@ -21,6 +21,8 @@ EXPECTED_CALLS = {
     ("app/jobs.py::nightly", "app/auth.py::decode_token"),
     ("app/scheduler.py::tick", "app/jobs.py::nightly"),
     ("app/models.py::User.save", "app/models.py::Base.save"),
+    ("app/auth.py::decode_token", "app/auth.py::parse"),  # same file
+    ("app/jobs.py::run", "app/jobs.py::nightly"),  # same file
 }
 
 

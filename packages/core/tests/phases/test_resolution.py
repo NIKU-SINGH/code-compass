@@ -335,3 +335,75 @@ def test_dotted_module_attribute_call_resolves_internally_not_external(tmp_path:
     assert edge.call_type == "MODULE_ATTR"
     assert edge.confidence == 0.9
     assert edge.callee_id.endswith("mod::Worker.run")
+
+
+def _edges(ctx: IngestContext) -> set[tuple[str, str, str]]:
+    assert ctx.resolved_graph is not None
+    return {(e.caller_id, e.callee_id, e.call_type) for e in ctx.resolved_graph.call_edges}
+
+
+def test_bare_call_to_a_function_in_the_same_file_resolves(tmp_path: Path):
+    ctx = _ctx_with(
+        tmp_path,
+        {"a.py": "def helper():\n    pass\n\ndef run():\n    helper()\n"},
+    )
+    ctx = ResolutionPhase().run(SymbolTablePhase().run(ctx))
+
+    assert _edges(ctx) == {("py::a::run", "py::a::helper", "SAME_FILE")}
+    assert ctx.resolved_graph.call_edges[0].confidence == CONFIDENCE["SAME_FILE"]
+
+
+def test_method_calling_a_same_file_function_and_a_class_method(tmp_path: Path):
+    source = (
+        "def helper():\n    pass\n\n"
+        "class Worker:\n    @staticmethod\n    def build():\n        pass\n\n"
+        "class Job:\n    def run(self):\n        helper()\n        Worker.build()\n"
+    )
+    ctx = ResolutionPhase().run(SymbolTablePhase().run(_ctx_with(tmp_path, {"a.py": source})))
+
+    assert _edges(ctx) == {
+        ("py::a::Job.run", "py::a::helper", "SAME_FILE"),
+        ("py::a::Job.run", "py::a::Worker.build", "SAME_FILE"),
+    }
+
+
+def test_imported_name_wins_over_a_same_named_function_in_the_file(tmp_path: Path):
+    ctx = _ctx_with(
+        tmp_path,
+        {
+            "a.py": "from b import helper\n\ndef run():\n    helper()\n\ndef helper():\n    pass\n",
+            "b.py": "def helper():\n    pass\n",
+        },
+    )
+    ctx = ResolutionPhase().run(SymbolTablePhase().run(ctx))
+
+    assert _edges(ctx) == {("py::a::run", "py::b::helper", "DIRECT_IMPORT")}
+
+
+def test_bare_call_does_not_resolve_to_a_method_of_the_same_name(tmp_path: Path):
+    source = "class Job:\n    def run(self):\n        pass\n\ndef main():\n    run()\n"
+    ctx = ResolutionPhase().run(SymbolTablePhase().run(_ctx_with(tmp_path, {"a.py": source})))
+
+    assert _edges(ctx) == set()
+
+
+def test_a_parameter_or_local_shadows_the_same_file_function(tmp_path: Path):
+    source = (
+        "def helper():\n    pass\n\n"
+        "def apply(helper):\n    helper()\n\n"
+        "def outer():\n    def helper():\n        pass\n    helper()\n\n"
+        "def assign():\n    helper = make()\n    helper()\n\n"
+        "def uses_global():\n    global helper\n    helper()\n"
+    )
+    ctx = ResolutionPhase().run(SymbolTablePhase().run(_ctx_with(tmp_path, {"a.py": source})))
+
+    assert _edges(ctx) == {("py::a::uses_global", "py::a::helper", "SAME_FILE")}
+
+
+def test_the_last_of_two_same_named_definitions_wins(tmp_path: Path):
+    source = "def task():\n    pass\n\ndef task():\n    pass\n\ndef run():\n    task()\n"
+    ctx = ResolutionPhase().run(SymbolTablePhase().run(_ctx_with(tmp_path, {"a.py": source})))
+
+    (edge,) = ctx.resolved_graph.call_edges
+    assert edge.caller_id == "py::a::run" and edge.callee_id != "py::a::task"
+    assert edge.callee_id.startswith("py::a::task")  # the second definition's id

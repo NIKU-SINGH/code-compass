@@ -21,8 +21,9 @@ questions in a few compact lines, each with a 1-indexed `file:line`, so an agent
 right code first instead of opening files one by one.
 
 > **Status: alpha.** Python repositories only. Call resolution is partial: calls through
-> imports, module attributes, re-exports and inherited methods are linked; constructor
-> calls, calls on typed variables and dynamic dispatch are not yet. Every answer says so
+> imports, module attributes, re-exports, inherited methods and functions in the same
+> file are linked; constructor calls, calls on typed variables and dynamic dispatch are
+> not yet. Every answer says so
 > (lines starting with `!`), and an empty list never means "no callers".
 
 ## What you can ask

@@ -177,9 +177,11 @@ export interface components {
          *         MODULE_ATTR: An attribute of an imported module, e.g. ``auth.verify()``.
          *         RE_EXPORT: A name re-exported through a package ``__init__.py``.
          *         MRO: A method inherited from a base class.
+         *         SAME_FILE: A name defined at the top level of the caller's own file and not
+         *             imported, e.g. ``helper()`` or ``Worker.run()`` next to their definitions.
          * @enum {string}
          */
-        CallType: "DIRECT_IMPORT" | "MODULE_ATTR" | "RE_EXPORT" | "MRO";
+        CallType: "DIRECT_IMPORT" | "MODULE_ATTR" | "RE_EXPORT" | "MRO" | "SAME_FILE";
         /** Caveat */
         Caveat: {
             code: components["schemas"]["CaveatCode"];
