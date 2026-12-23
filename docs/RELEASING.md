@@ -1,10 +1,10 @@
 # Releasing Code Compass
 
 Code Compass is developed as four workspace packages (`packages/core`, `mcp`, `server`
-and `cli`) but published to PyPI as **one** package, **`compass-code`**. Its wheel is built
+and `cli`) but published to PyPI as **one** package, **`code-compass`**. Its wheel is built
 from `packages/cli` and bundles the other three (`packages/cli/hatch_build.py`), including
 the web UI that `make web-static` exports into `compass_server/static`. Users install it
-with `uv tool install compass-code` or `pipx install compass-code`.
+with `uv tool install code-compass` or `pipx install code-compass`.
 
 Because the wheel bundles the other packages, `packages/cli/pyproject.toml` lists their
 third-party dependencies too. When you add or change a dependency in `core`, `mcp` or
@@ -19,14 +19,14 @@ you do. Only the wheel is published; an sdist cannot carry the sibling folders.
   MCP tool names or JSON shapes; a **patch** bump (`0.2.0` → `0.2.1`) is fixes only.
 - `1.0.0` is the promise that those stay stable until `2.0.0`.
 - Pre-releases are `0.2.0rc1` (tag `v0.2.0rc1`); PyPI and GitHub mark them as pre-releases,
-  and `uv tool install compass-code` skips them unless asked.
+  and `uv tool install code-compass` skips them unless asked.
 - The index format has its own number (`SCHEMA_VERSION` in
   `compass_core/index/metadata.py`). When a release bumps it, say so in the release notes:
   users must re-run `compass ingest`.
 
 ## Cutting a release
 
-1. On a branch from `main`, set the version of `compass-code` and refresh the lockfile:
+1. On a branch from `main`, set the version of `code-compass` and refresh the lockfile:
 
    ```bash
    python scripts/release_version.py set 0.2.0
@@ -46,7 +46,7 @@ you do. Only the wheel is published; an sdist cannot carry the sibling folders.
 
 The tag starts `.github/workflows/release.yml`, which:
 
-1. checks the tag matches the version of `compass-code`,
+1. checks the tag matches the version of `code-compass`,
 2. runs all of CI (lint, types, tests, web build, wheel build, smoke tests on Linux),
 3. publishes the wheel to PyPI through Trusted Publishing (no API token is stored),
 4. creates a GitHub release with generated notes and the wheel attached.
@@ -57,23 +57,34 @@ reached PyPI can never be uploaded again; release the fix as the next patch vers
 
 ## One-time setup (before the first release)
 
-**PyPI**: sign in at https://pypi.org, open https://pypi.org/manage/account/publishing/
-and add one pending publisher (GitHub):
+**PyPI**: sign in at https://pypi.org, open
+https://pypi.org/manage/project/code-compass/settings/publishing/ and add a trusted
+publisher (GitHub):
 
 | Field | Value |
 |---|---|
-| PyPI project name | `compass-code` |
 | Owner | `NIKU-SINGH` |
 | Repository name | `code-compass` |
 | Workflow name | `release.yml` |
 | Environment name | `pypi` |
 
-A pending publisher does not reserve the name; the first upload does. Release soon after
-adding it.
+Remove any publisher there that is not this repository: a publisher can upload even when
+its owner is no longer a collaborator.
 
 **GitHub**: in the repository's *Settings → Environments*, create an environment named
 `pypi`. Optionally add yourself as a required reviewer, so every publish waits for your
 approval.
+
+## The old name, `compass-code`
+
+Version 0.1.0 was published as `compass-code`. Keep that PyPI project, so nobody else can
+take the name. Both packages install the same `compass` command and modules, so users must
+remove the old one first:
+
+```bash
+uv tool uninstall compass-code
+uv tool install code-compass
+```
 
 ## Checking a build locally
 

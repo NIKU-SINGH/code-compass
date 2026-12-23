@@ -30,9 +30,9 @@ def _terminal(monkeypatch, width: int) -> Console:
 def test_logo_shows_in_a_wide_terminal_with_its_subtitle(monkeypatch):
     terminal = _terminal(monkeypatch, display.LOGO_MIN_WIDTH)
 
-    assert display.logo(subtitle="compass-code 9.9.9") is True
+    assert display.logo(subtitle="code-compass 9.9.9") is True
     text = terminal.export_text()
-    assert "██████╗" in text and "compass-code 9.9.9" in text
+    assert "██████╗" in text and "code-compass 9.9.9" in text
 
 
 def test_logo_is_skipped_in_a_narrow_terminal(monkeypatch):

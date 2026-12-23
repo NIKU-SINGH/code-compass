@@ -1,8 +1,8 @@
-"""Set the version of ``compass-code``, and check it is ready to release.
+"""Set the version of ``code-compass``, and check it is ready to release.
 
-Code Compass is developed as four workspace packages but published as one, ``compass-code``
+Code Compass is developed as four workspace packages but published as one, ``code-compass``
 (``packages/cli``), whose wheel bundles the other three (``packages/cli/hatch_build.py``).
-So ``compass-code`` must list every third-party dependency of the packages it bundles,
+So ``code-compass`` must list every third-party dependency of the packages it bundles,
 with the same version bounds; ``check`` verifies that, and that a release tag matches.
 
 Usage::
@@ -24,10 +24,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHED = ROOT / "packages" / "cli" / "pyproject.toml"
-"""``compass-code``, the only package uploaded to PyPI."""
+"""``code-compass``, the only package uploaded to PyPI."""
 
 BUNDLED = ("core", "mcp", "server")
-"""Directories under ``packages/`` whose modules the ``compass-code`` wheel bundles."""
+"""Directories under ``packages/`` whose modules the ``code-compass`` wheel bundles."""
 
 TAG_PREFIX = "v"
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+((a|b|rc)\d+)?$")
@@ -72,11 +72,11 @@ def _problems(tag: str | None) -> list[str]:
                 continue
             if name not in published:
                 problems.append(
-                    f"compass-code is missing {requirement} (from packages/{directory})"
+                    f"code-compass is missing {requirement} (from packages/{directory})"
                 )
             elif published[name] != requirement:
                 problems.append(
-                    f"compass-code has {published[name]}, packages/{directory} has {requirement}"
+                    f"code-compass has {published[name]}, packages/{directory} has {requirement}"
                 )
     return problems
 
@@ -91,7 +91,7 @@ def check(tag: str | None) -> int:
         0 when ready, else 1.
 
     Example:
-        ``check("v0.1.0")`` returns 0 while ``compass-code`` is at ``0.1.0`` and lists every
+        ``check("v0.1.0")`` returns 0 while ``code-compass`` is at ``0.1.0`` and lists every
         bundled package's dependencies.
     """
     problems = _problems(tag)
@@ -103,7 +103,7 @@ def check(tag: str | None) -> int:
 
 
 def set_version(new: str) -> int:
-    """Write ``new`` as the version of ``compass-code``.
+    """Write ``new`` as the version of ``code-compass``.
 
     Args:
         new: The version, e.g. ``0.2.0``.
@@ -119,7 +119,7 @@ def set_version(new: str) -> int:
         print(f"error: {new!r} is not MAJOR.MINOR.PATCH[(a|b|rc)N]", file=sys.stderr)
         return 1
     PUBLISHED.write_text(_VERSION_LINE.sub(f'version = "{new}"', PUBLISHED.read_text(), count=1))
-    print(f"set compass-code to {new}; now run `uv lock` and commit")
+    print(f"set code-compass to {new}; now run `uv lock` and commit")
     return check(None)
 
 
@@ -129,7 +129,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     check_parser = commands.add_parser("check", help="verify dependencies and the tag")
     check_parser.add_argument("--tag", help="release tag to compare with, e.g. v0.2.0")
-    set_parser = commands.add_parser("set", help="set the version of compass-code")
+    set_parser = commands.add_parser("set", help="set the version of code-compass")
     set_parser.add_argument("version", help="the new version, e.g. 0.2.0")
     args = parser.parse_args()
     if args.command == "check":

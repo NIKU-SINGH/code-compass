@@ -9,7 +9,7 @@ from compass_server.settings import server_settings
 from compass_server.web_bundle import STATIC_DIR, has_bundled_ui
 
 VERSION = installed_version()
-"""The installed version of ``compass-code``, the package that ships this server."""
+"""The installed version of ``code-compass``, the package that ships this server."""
 
 app = FastAPI(
     title="Code Compass API", description="Backend for the Code Compass visual knowledge graph."
