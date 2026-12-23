@@ -98,7 +98,7 @@ def test_version_flag_names_the_package():
     result = runner.invoke(app, ["--version"])
 
     assert result.exit_code == 0
-    assert result.output.startswith("compass-code ")
+    assert result.output.startswith("code-compass ")
 
 
 def test_version_flag_prints_only_the_version_when_piped():
@@ -114,4 +114,4 @@ def test_version_flag_explains_missing_metadata_instead_of_crashing(monkeypatch)
     result = runner.invoke(app, ["--version"])
 
     assert result.exit_code == 0
-    assert "compass-code unknown" in result.output and "uv sync" in result.output
+    assert "code-compass unknown" in result.output and "uv sync" in result.output

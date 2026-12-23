@@ -41,7 +41,7 @@ Requires Python 3.11+. Install the `compass` command with [uv](https://docs.astr
 or [pipx](https://pipx.pypa.io/):
 
 ```bash
-uv tool install compass-code      # or: pipx install compass-code
+uv tool install code-compass      # or: pipx install code-compass
 ```
 
 Until the first release reaches PyPI, install from a clone instead:
@@ -164,7 +164,7 @@ code-compass/
 ```
 
 **Layout rule:** Python packages go in `packages/`, JavaScript apps go in `apps/`.
-They are published together as one PyPI package, `compass-code`, whose wheel bundles all
+They are published together as one PyPI package, `code-compass`, whose wheel bundles all
 four (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 `compass_core` depends on none of the others. The CLI, the MCP server and the HTTP

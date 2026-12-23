@@ -14,7 +14,7 @@ embeddings, no network calls.
 ## Install
 
 ```bash
-uv tool install compass-code      # or: pipx install compass-code
+uv tool install code-compass      # or: pipx install code-compass
 ```
 
 ## Use

@@ -13,8 +13,8 @@ work=$(mktemp -d)
 trap 'kill "${server_pid:-}" 2>/dev/null || true; rm -rf "$work"' EXIT
 
 uv venv --quiet --python "$python" "$work/venv"
-# compass-code comes from DIST_DIR only; its dependencies from PyPI.
-VIRTUAL_ENV="$work/venv" uv pip install --quiet "$dist"/compass_code-*.whl
+# code-compass comes from DIST_DIR only; its dependencies from PyPI.
+VIRTUAL_ENV="$work/venv" uv pip install --quiet "$dist"/code_compass-*.whl
 compass="$work/venv/bin/compass"
 [ -x "$compass" ] || compass="$work/venv/Scripts/compass.exe"
 

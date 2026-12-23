@@ -1,5 +1,5 @@
 [project]
-name = "code-compass"
+name = "code-compass-workspace"
 version = "0.1.0"
 description = "Codebase intelligence engine using graph databases and Tree-sitter"
 requires-python = ">=3.11"
@@ -13,14 +13,14 @@ members = ["packages/cli", "packages/mcp", "packages/core", "packages/server"]
 
 [tool.uv.sources]
 compass-core = { workspace = true }
-compass-code = { workspace = true }
+code-compass = { workspace = true }
 compass-mcp = { workspace = true }
 compass-server = { workspace = true }
 
 [dependency-groups]
 dev = [
     "compass-core",
-    "compass-code",
+    "code-compass",
     "compass-mcp",
     "compass-server",
     "pytest>=8.0.0",

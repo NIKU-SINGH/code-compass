@@ -1,4 +1,4 @@
-"""Bundle the engine, the MCP server and the HTTP server into the ``compass-code`` wheel.
+"""Bundle the engine, the MCP server and the HTTP server into the ``code-compass`` wheel.
 
 Code Compass is developed as four workspace packages but published as one, so users and
 PyPI deal with a single name. This build hook copies the other three packages' modules
