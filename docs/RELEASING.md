@@ -18,7 +18,7 @@ you do. Only the wheel is published; an sdist cannot carry the sibling folders.
 - While the version is `0.x`, a **minor** bump (`0.2.0` → `0.3.0`) may break the CLI flags,
   MCP tool names or JSON shapes; a **patch** bump (`0.2.0` → `0.2.1`) is fixes only.
 - `1.0.0` is the promise that those stay stable until `2.0.0`.
-- Pre-releases are `0.2.0rc1` (tag `v0.2.0rc1`); PyPI and GitHub mark them as pre-releases,
+- Pre-releases are `0.4.0rc1` (tag `v0.4.0rc1`); PyPI and GitHub mark them as pre-releases,
   and `uv tool install code-compass` skips them unless asked.
 - The index format has its own number (`SCHEMA_VERSION` in
   `compass_core/index/metadata.py`). When a release bumps it, say so in the release notes:
@@ -26,22 +26,24 @@ you do. Only the wheel is published; an sdist cannot carry the sibling folders.
 
 ## Cutting a release
 
+The steps use `0.4.0` as an example; put the version you are releasing in its place.
+
 1. On a branch from `main`, set the version of `code-compass` and refresh the lockfile:
 
    ```bash
-   python scripts/release_version.py set 0.2.0
+   python scripts/release_version.py set 0.4.0
    uv lock
    ```
 
-2. Open a PR titled `Release 0.2.0` and merge it once CI is green. CI already builds the
+2. Open a PR titled `Release 0.4.0` and merge it once CI is green. CI already builds the
    wheel and smoke-tests it on Linux with Python 3.11 and 3.13. To check macOS too, run
    *Actions → macOS → Run workflow* on the branch (it also runs every Monday on `main`).
 3. Tag the merge commit on `main` and push the tag:
 
    ```bash
    git checkout main && git pull
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.4.0
+   git push origin v0.4.0
    ```
 
 The tag starts `.github/workflows/release.yml`, which:
@@ -52,7 +54,7 @@ The tag starts `.github/workflows/release.yml`, which:
 4. creates a GitHub release with generated notes and the wheel attached.
 
 If any step fails nothing is published. Do not re-run the old run; fix it on `main`, delete the tag
-(`git push --delete origin v0.2.0 && git tag -d v0.2.0`) and tag again. A version that
+(`git push --delete origin v0.4.0 && git tag -d v0.4.0`) and tag again. A version that
 reached PyPI can never be uploaded again; release the fix as the next patch version.
 
 ## One-time setup (before the first release)
