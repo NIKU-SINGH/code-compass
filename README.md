@@ -44,7 +44,10 @@ or [pipx](https://pipx.pypa.io/):
 uv tool install code-compass      # or: pipx install code-compass
 ```
 
-Until the first release reaches PyPI, install from a clone instead:
+If you installed the old `compass-code` package, remove it first with
+`uv tool uninstall compass-code`.
+
+To use unreleased changes from `main`, install from a clone instead:
 
 ```bash
 git clone https://github.com/NIKU-SINGH/code-compass.git
