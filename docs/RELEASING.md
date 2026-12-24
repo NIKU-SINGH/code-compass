@@ -71,6 +71,12 @@ publisher (GitHub):
 Remove any publisher there that is not this repository: a publisher can upload even when
 its owner is no longer a collaborator.
 
+Do not add this same publisher to `compass-code` as well: with both in place, uploads to
+`code-compass` failed with `403 OIDC scoped token is not valid for project`.
+
+An earlier owner published and deleted files on this project, up to 0.2.0. PyPI never
+accepts a deleted filename again, so our versions here start at 0.3.0.
+
 **GitHub**: in the repository's *Settings → Environments*, create an environment named
 `pypi`. Optionally add yourself as a required reviewer, so every publish waits for your
 approval.
