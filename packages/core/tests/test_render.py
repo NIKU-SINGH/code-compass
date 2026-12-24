@@ -83,8 +83,12 @@ def test_impact_groups_items_by_distance_with_via_and_caveats(
     text = render_impact(result)
     assert "impact of function app.auth.decode_token (app/auth.py:3) · depth 2" in text
     assert "distance 1\n  app/api.py:4  function  app.api.handle  calls decode_token  1.00" in text
-    assert "distance 2\n  app/scheduler.py:4  function  app.scheduler.tick  calls nightly" in text
-    assert "\n! " in text  # the unresolved-calls caveat is never dropped
+    assert "distance 2\n  app/jobs.py:6  function  app.jobs.run  calls nightly" in text
+    assert "\n  app/scheduler.py:4  function  app.scheduler.tick  calls nightly" in text
+    # handle's User().save() is still unresolved: that caveat is never dropped.
+    hidden = impact(fixture_db, fixture_index, "app/models.py::Base.save", ImpactParams(depth=2))
+    assert isinstance(hidden, ImpactResult)
+    assert "\n! " in render_impact(hidden)
 
 
 def test_overview_summarises_totals_and_hot_spots(
@@ -93,7 +97,7 @@ def test_overview_summarises_totals_and_hot_spots(
     text = render_overview(overview(fixture_db, fixture_index))
     assert "8 files · 3 classes · 11 functions" in text
     assert "calls resolved: " in text
-    assert "riskiest to change:\n  app/auth.py:3  function  app.auth.decode_token" in text
+    assert "riskiest to change:\n  app/auth.py:6  function  app.auth.parse" in text
 
 
 def test_ambiguous_and_not_found_say_what_to_pass_instead(

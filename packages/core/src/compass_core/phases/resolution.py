@@ -18,7 +18,8 @@ is built around.
 The 10 resolution rules below preserve the exact CODE order of
 resolver/call_resolver.py::_resolve_one (not the old docstring's numeric
 order) and its per-raw_call ``try/except Exception`` isolation, which never
-raises and falls back to UNRESOLVED on any internal error.
+raises and falls back to UNRESOLVED on any internal error. Rule 3b (same
+file) is new: it runs after the import rules, so an imported name always wins.
 
 Every outcome scores from ``ir.graph.CONFIDENCE``. Module-attribute calls
 (``import auth; auth.verify()``) stay at 0.9, distinct from the 1.0 used for
@@ -76,6 +77,7 @@ from compass_core.ir.graph import (
 )
 from compass_core.ir.models import CallResult, Definition, ParsedFile
 from compass_core.phases.base import IngestContext
+from compass_core.phases.same_file import local_names, top_level_target
 from compass_core.shared_types import CallType, DefinitionKind, SymbolKind, UnlinkedCall
 
 logger = logging.getLogger(__name__)
@@ -307,6 +309,19 @@ def _resolve_one(
                 target_id=target_id,
                 call_type=CallType.MODULE_ATTR,
                 confidence=CONFIDENCE[CallType.MODULE_ATTR],
+            )
+
+    # Rule 3b: same file -- a name defined at the top level of this file and not
+    # imported (``helper()``, ``Worker.run()``); an import of the name wins above,
+    # and a name the caller binds itself (a parameter, a local) shadows the file's.
+    if head not in file_imports and head not in local_names(caller.source):
+        target_id = top_level_target(raw, file, symbol_table)
+        if target_id:
+            return CallResult(
+                raw=raw,
+                target_id=target_id,
+                call_type=CallType.SAME_FILE,
+                confidence=CONFIDENCE[CallType.SAME_FILE],
             )
 
     # Rule 4: __init__ chain -- re-export through a package __init__.py

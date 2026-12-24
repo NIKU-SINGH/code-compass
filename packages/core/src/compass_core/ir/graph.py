@@ -19,6 +19,7 @@ CONFIDENCE: dict[CallType | UnlinkedCall, float] = {
     CallType.MODULE_ATTR: 0.9,
     CallType.RE_EXPORT: 0.8,
     CallType.MRO: 0.8,
+    CallType.SAME_FILE: 1.0,
     UnlinkedCall.WILDCARD: 0.6,
     UnlinkedCall.DYNAMIC: 0.0,
     UnlinkedCall.CIRCULAR: 0.0,

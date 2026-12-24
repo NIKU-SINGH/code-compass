@@ -32,7 +32,7 @@ def test_counts(fixture_db: GraphDB, fixture_index: IndexLocation) -> None:
     assert counts.functions == 11
     assert set(counts.edges_by_type) == set(EdgeType)
     assert counts.edges_by_type[EdgeType.IMPORTS] == 6
-    assert counts.edges_by_type[EdgeType.CALLS] == 5
+    assert counts.edges_by_type[EdgeType.CALLS] == 7  # incl. 2 same-file calls
     assert counts.edges_by_type[EdgeType.CALLS_EXTERN] >= 1
 
 
@@ -51,10 +51,11 @@ def test_most_called_function_is_decode_token(
     assert top[0].symbol.name == "decode_token" and top[0].count == 3
 
 
-def test_riskiest_is_decode_token(fixture_db: GraphDB, fixture_index: IndexLocation) -> None:
+def test_riskiest_is_parse(fixture_db: GraphDB, fixture_index: IndexLocation) -> None:
+    # parse is reached by decode_token (same file) and everything that reaches decode_token.
     top = overview(fixture_db, fixture_index).riskiest_to_change
-    assert top[0].symbol.name == "decode_token"
-    assert top[0].count == 4
+    assert (top[0].symbol.name, top[0].count) == ("parse", 6)
+    assert (top[1].symbol.name, top[1].count) == ("decode_token", 5)
 
 
 def test_external_libraries(fixture_db: GraphDB, fixture_index: IndexLocation) -> None:
@@ -120,7 +121,7 @@ def test_stale_index_adds_caveat(tmp_path: Path) -> None:
 
 
 def test_no_resolved_calls_adds_unresolved_caveat(tmp_path: Path) -> None:
-    res = _overview(_build(tmp_path, {"m.py": "def f():\n    pass\n\ndef g():\n    f()\n"}))
+    res = _overview(_build(tmp_path, {"m.py": "def f():\n    pass\n\ndef g(x):\n    x.f()\n"}))
     assert res.counts.edges_by_type[EdgeType.CALLS] == 0
     [caveat] = res.caveats
     assert caveat.code is CaveatCode.UNRESOLVED_CALLS and caveat.count == 2
@@ -147,7 +148,7 @@ def test_call_resolution_counts_every_call_site(
 
 
 def test_call_resolution_of_unlinked_call_is_unresolved(tmp_path: Path) -> None:
-    res = _overview(_build(tmp_path, {"m.py": "def f():\n    pass\n\ndef g():\n    f()\n"}))
+    res = _overview(_build(tmp_path, {"m.py": "def f():\n    pass\n\ndef g(x):\n    x.f()\n"}))
     assert (res.call_resolution.total, res.call_resolution.resolved) == (1, 0)
 
 

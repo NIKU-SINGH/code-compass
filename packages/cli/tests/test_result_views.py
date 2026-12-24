@@ -75,4 +75,7 @@ def test_impact_lists_hops_and_keeps_caveats(
     assert "impact of function decode_token" in text
     row = next(line for line in text.splitlines() if "handle" in line)
     assert "app/api.py:4" in row and "calls decode_token" in row
-    assert "\n! " in text
+    # handle's User().save() is still unresolved: that caveat is kept.
+    hidden = impact(fixture_db, fixture_index, "app/models.py::Base.save", ImpactParams(depth=2))
+    assert isinstance(hidden, ImpactResult)
+    assert "\n! " in _text(result_views.impact_view(hidden))
